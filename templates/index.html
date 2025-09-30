@@ -1,0 +1,1168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Retail Chatbot</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    /* Reset & base */
+    * { 
+      box-sizing: border-box; 
+      margin: 0; 
+      padding: 0; 
+    }
+    
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #6a11cb 0%, #2575fc 100%);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 10px;
+    }
+
+    /* Chat container */
+    .chat-container {
+      width: 100%;
+      max-width: 450px;
+      background: #fff;
+      border-radius: 20px;
+      box-shadow: 0 15px 30px rgba(0, 0, 0, 0.2);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      height: 95vh;
+      max-height: 800px;
+    }
+
+    /* Header */
+    .chat-header {
+      background: linear-gradient(135deg, #6a11cb 0%, #2575fc 100%);
+      color: #fff;
+      padding: 15px;
+      display: flex;
+      align-items: center;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.15);
+      position: relative;
+      z-index: 10;
+      min-height: 70px;
+    }
+    
+    .bot-avatar {
+      width: 35px;
+      height: 35px;
+      background: rgba(255, 255, 255, 0.2);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-right: 10px;
+      font-size: 16px;
+      flex-shrink: 0;
+    }
+    
+    .header-text {
+      flex: 1;
+      min-width: 0; /* Prevent flex item from overflowing */
+    }
+    
+    .header-text h1 {
+      font-size: 1.1em;
+      font-weight: 600;
+      margin-bottom: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    
+    .header-text p {
+      font-size: 0.75em;
+      opacity: 0.9;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    
+    .status-indicator {
+      display: flex;
+      align-items: center;
+      font-size: 0.7em;
+      flex-shrink: 0;
+    }
+    
+    .status-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #4ade80;
+      margin-right: 4px;
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0% { opacity: 1; }
+      50% { opacity: 0.5; }
+      100% { opacity: 1; }
+    }
+
+    /* Chat box */
+    .chat-box {
+      flex: 1;
+      padding: 15px;
+      overflow-y: auto;
+      background: #f8fafc;
+      position: relative;
+    }
+    
+    .welcome-message {
+      text-align: center;
+      margin-bottom: 15px;
+      padding: 12px;
+      background: linear-gradient(135deg, #e0e7ff 0%, #c7d2fe 100%);
+      border-radius: 12px;
+      box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+    }
+    
+    .welcome-message h3 {
+      color: #4f46e5;
+      margin-bottom: 6px;
+      font-size: 1em;
+    }
+    
+    .welcome-message p {
+      color: #6366f1;
+      font-size: 0.85em;
+    }
+
+    /* Messages */
+    .chat-message {
+      margin: 12px 0;
+      padding: 10px 14px;
+      border-radius: 18px;
+      max-width: 90%;
+      word-wrap: break-word;
+      position: relative;
+      font-size: 14px;
+      line-height: 1.4;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+      animation: fadeIn 0.3s ease;
+    }
+    
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    
+    .chat-message.user {
+      background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+      color: white;
+      margin-left: auto;
+      border-bottom-right-radius: 5px;
+    }
+    
+    .chat-message.bot {
+      background: white;
+      border: 1px solid #e2e8f0;
+      margin-right: auto;
+      border-bottom-left-radius: 5px;
+    }
+    
+    .chat-message.bot::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: -8px;
+      width: 0;
+      height: 0;
+      border-top: 10px solid white;
+      border-left: 10px solid transparent;
+    }
+    
+    .chat-message.user::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      right: -8px;
+      width: 0;
+      height: 0;
+      border-top: 10px solid #4f46e5;
+      border-right: 10px solid transparent;
+    }
+
+    /* Image inside messages */
+    .chat-image {
+      margin-top: 8px;
+      max-width: 100%;
+      border-radius: 12px;
+      display: block;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    }
+
+    /* Timestamps */
+    .timestamp {
+      font-size: 9px;
+      color: #94a3b8;
+      margin-top: 4px;
+      text-align: right;
+    }
+    
+    .chat-message.bot .timestamp {
+      text-align: left;
+      color: #64748b;
+    }
+
+    /* Suggestion buttons */
+    .suggestions {
+      margin-top: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    
+    .suggestion-btn {
+      background: #e0e7ff;
+      border: none;
+      border-radius: 16px;
+      padding: 6px 12px;
+      cursor: pointer;
+      font-size: 11px;
+      transition: all 0.2s ease;
+      color: #4f46e5;
+      font-weight: 500;
+      box-shadow: 0 2px 4px rgba(79, 70, 229, 0.1);
+      white-space: nowrap;
+    }
+    
+    .suggestion-btn:hover {
+      background: #c7d2fe;
+      transform: translateY(-2px);
+      box-shadow: 0 4px 8px rgba(79, 70, 229, 0.2);
+    }
+
+    /* Form */
+    form {
+      display: flex;
+      border-top: 1px solid #e2e8f0;
+      padding: 12px;
+      background: #fff;
+      align-items: center;
+      gap: 8px;
+    }
+    
+    .input-container {
+      display: flex;
+      flex: 1;
+      background: #f1f5f9;
+      border-radius: 25px;
+      padding: 4px;
+      align-items: center;
+      min-width: 0; /* Prevent flex item from overflowing */
+    }
+    
+    form input[type="text"] {
+      flex: 1;
+      border: none;
+      background: transparent;
+      border-radius: 25px;
+      padding: 8px 12px;
+      font-size: 14px;
+      outline: none;
+      min-width: 0; /* Prevent input from overflowing */
+    }
+    
+    .file-upload {
+      position: relative;
+      flex-shrink: 0;
+    }
+    
+    .file-upload label {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: #e0e7ff;
+      color: #4f46e5;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    
+    .file-upload label:hover {
+      background: #c7d2fe;
+      transform: scale(1.05);
+    }
+    
+    .file-upload input {
+      position: absolute;
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+    
+    form button {
+      background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+      color: white;
+      border: none;
+      border-radius: 50%;
+      width: 38px;
+      height: 38px;
+      cursor: pointer;
+      font-size: 14px;
+      transition: all 0.2s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 10px rgba(79, 70, 229, 0.3);
+      flex-shrink: 0;
+    }
+    
+    form button:hover { 
+      transform: translateY(-2px);
+      box-shadow: 0 6px 15px rgba(79, 70, 229, 0.4);
+    }
+
+    /* Scrollbar */
+    .chat-box::-webkit-scrollbar { 
+      width: 4px; 
+    }
+    
+    .chat-box::-webkit-scrollbar-thumb {
+      background-color: rgba(79, 70, 229, 0.3);
+      border-radius: 2px;
+    }
+    
+    .chat-box::-webkit-scrollbar-thumb:hover {
+      background-color: rgba(79, 70, 229, 0.5);
+    }
+    
+    /* Quick actions */
+    .quick-actions {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 8px;
+      flex-wrap: wrap;
+      padding: 0 10px;
+    }
+    
+    .action-btn {
+      background: white;
+      border: 1px solid #e2e8f0;
+      border-radius: 16px;
+      padding: 6px 10px;
+      font-size: 11px;
+      color: #4f46e5;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+      flex: 1;
+      min-width: 0;
+      justify-content: center;
+    }
+    
+    .action-btn:hover {
+      background: #f8fafc;
+      transform: translateY(-2px);
+      box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+    }
+
+    /* Language indicator */
+    .language-indicator {
+      font-size: 9px;
+      padding: 2px 5px;
+      border-radius: 8px;
+      background: #e0e7ff;
+      color: #4f46e5;
+      margin-left: 6px;
+      font-weight: 500;
+    }
+
+    .chat-message.bot .language-indicator {
+      background: #4f46e5;
+      color: white;
+    }
+
+    /* Language toggle */
+    .language-toggle {
+      position: absolute;
+      right: 10px;
+      top: 10px;
+      display: flex;
+      gap: 4px;
+    }
+
+    .lang-btn {
+      background: rgba(255, 255, 255, 0.2);
+      border: none;
+      color: white;
+      padding: 3px 6px;
+      border-radius: 10px;
+      font-size: 9px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .lang-btn.active {
+      background: rgba(255, 255, 255, 0.4);
+      font-weight: bold;
+    }
+
+    /* Responsive adjustments */
+    @media (max-width: 480px) {
+      body {
+        padding: 5px;
+      }
+      
+      .chat-container {
+        height: 100vh;
+        max-height: none;
+        border-radius: 0;
+      }
+      
+      .chat-header {
+        padding: 12px 10px;
+        min-height: 60px;
+      }
+      
+      .bot-avatar {
+        width: 32px;
+        height: 32px;
+        font-size: 14px;
+      }
+      
+      .header-text h1 {
+        font-size: 1em;
+      }
+      
+      .header-text p {
+        font-size: 0.7em;
+      }
+      
+      .chat-box {
+        padding: 10px;
+      }
+      
+      .chat-message {
+        max-width: 95%;
+        padding: 8px 12px;
+        font-size: 13px;
+        margin: 10px 0;
+      }
+      
+      .welcome-message {
+        padding: 10px;
+        margin-bottom: 10px;
+      }
+      
+      .welcome-message h3 {
+        font-size: 0.95em;
+      }
+      
+      .welcome-message p {
+        font-size: 0.8em;
+      }
+      
+      .suggestions {
+        gap: 4px;
+      }
+      
+      .suggestion-btn {
+        font-size: 10px;
+        padding: 5px 10px;
+      }
+      
+      form {
+        padding: 10px;
+        gap: 6px;
+      }
+      
+      form input[type="text"] {
+        padding: 6px 10px;
+        font-size: 13px;
+      }
+      
+      .file-upload label {
+        width: 32px;
+        height: 32px;
+      }
+      
+      form button {
+        width: 36px;
+        height: 36px;
+        font-size: 13px;
+      }
+      
+      .quick-actions {
+        gap: 5px;
+        padding: 0 5px;
+      }
+      
+      .action-btn {
+        padding: 5px 8px;
+        font-size: 10px;
+      }
+      
+      .action-btn i {
+        font-size: 10px;
+      }
+      
+      .language-toggle {
+        right: 5px;
+        top: 5px;
+      }
+      
+      .lang-btn {
+        padding: 2px 4px;
+        font-size: 8px;
+      }
+    }
+
+    @media (max-width: 360px) {
+      .chat-header {
+        flex-wrap: wrap;
+        min-height: auto;
+        padding: 8px;
+      }
+      
+      .header-text {
+        order: 1;
+        flex-basis: 100%;
+        margin-top: 5px;
+      }
+      
+      .language-toggle {
+        position: static;
+        order: 2;
+        margin-left: auto;
+      }
+      
+      .status-indicator {
+        order: 3;
+      }
+      
+      .quick-actions {
+        flex-direction: column;
+        gap: 4px;
+      }
+      
+      .action-btn {
+        width: 100%;
+        justify-content: flex-start;
+        padding: 6px 10px;
+      }
+    }
+
+    @media (max-height: 600px) {
+      .chat-container {
+        height: 100vh;
+        max-height: none;
+      }
+      
+      .chat-box {
+        padding: 8px;
+      }
+      
+      .chat-message {
+        margin: 8px 0;
+        padding: 6px 10px;
+      }
+      
+      .welcome-message {
+        margin-bottom: 8px;
+        padding: 8px;
+      }
+    }
+
+    /* Touch device improvements */
+    @media (hover: none) {
+      .suggestion-btn:hover,
+      .action-btn:hover,
+      .file-upload label:hover,
+      form button:hover {
+        transform: none;
+      }
+      
+      .suggestion-btn:active,
+      .action-btn:active {
+        transform: scale(0.98);
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="chat-container">
+    <div class="chat-header">
+      <div class="bot-avatar">
+        <i class="fas fa-robot"></i>
+      </div>
+      <div class="header-text">
+        <h1>Retail Assistant</h1>
+        <p>How can I help you today?</p>
+      </div>
+      <div class="language-toggle">
+        <button class="lang-btn active" data-lang="auto">Auto</button>
+        <button class="lang-btn" data-lang="en">EN</button>
+        <button class="lang-btn" data-lang="hi">हिं</button>
+      </div>
+      <div class="status-indicator">
+        <span class="status-dot"></span>
+        <span>Online</span>
+      </div>
+    </div>
+    
+    <div id="chat-box" class="chat-box">
+      <div class="welcome-message">
+        <h3>Welcome to our Retail Store! 👋</h3>
+        <p>I'm here to help you with products, orders, and any questions you have.</p>
+      </div>
+    </div>
+    
+    <div class="quick-actions">
+      <div class="action-btn" data-action="track_order">
+        <i class="fas fa-shipping-fast"></i>
+        <span>Track Order</span>
+      </div>
+      <div class="action-btn" data-action="returns">
+        <i class="fas fa-undo"></i>
+        <span>Returns</span>
+      </div>
+      <div class="action-btn" data-action="deals">
+        <i class="fas fa-percent"></i>
+        <span>Deals</span>
+      </div>
+      <div class="action-btn" data-action="support">
+        <i class="fas fa-headset"></i>
+        <span>Support</span>
+      </div>
+    </div>
+    
+    <form id="chat-form" enctype="multipart/form-data">
+      <div class="input-container">
+        <input type="text" id="message" name="message" placeholder="Type your message..." autocomplete="off">
+      </div>
+      <div class="file-upload">
+        <input type="file" id="image" name="image" accept="image/*">
+        <label for="image">
+          <i class="fas fa-image"></i>
+        </label>
+      </div>
+      <button type="submit">
+        <i class="fas fa-paper-plane"></i>
+      </button>
+    </form>
+  </div>
+
+  <script>
+    const chatForm = document.getElementById("chat-form");
+    const chatBox = document.getElementById("chat-box");
+    const messageInput = document.getElementById("message");
+
+    // Language detection and handling
+    let currentLanguage = 'auto';
+
+    // Function to append message with language indicator
+    function appendMessage(sender, text, imageUrl = null, suggestions = [], language = 'en') {
+      const msg = document.createElement("div");
+      msg.className = sender === "user" ? "chat-message user" : "chat-message bot";
+      
+      const time = new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+      
+      // Add language indicator for bot messages
+      let langIndicator = '';
+      if (sender === 'bot') {
+        const langText = language === 'hi' ? 'हिंदी' : 'English';
+        langIndicator = `<span class="language-indicator">${langText}</span>`;
+      }
+      
+      msg.innerHTML = `<p>${text} ${langIndicator}</p>`;
+      
+      if (imageUrl) {
+        msg.innerHTML += `<img src="${imageUrl}" class="chat-image">`;
+      }
+      
+      if (suggestions && suggestions.length > 0) {
+        const sugContainer = document.createElement("div");
+        sugContainer.className = "suggestions";
+        
+        suggestions.forEach(s => {
+          const btn = document.createElement("button");
+          btn.textContent = s;
+          btn.className = "suggestion-btn";
+          btn.setAttribute('data-suggestion', s);
+          btn.setAttribute('data-language', language);
+          sugContainer.appendChild(btn);
+        });
+        
+        msg.appendChild(sugContainer);
+      }
+      
+      msg.innerHTML += `<div class="timestamp">${time}</div>`;
+      chatBox.appendChild(msg);
+      chatBox.scrollTop = chatBox.scrollHeight;
+      
+      // Reattach event listeners to suggestion buttons
+      attachSuggestionListeners();
+    }
+
+    // Attach event listeners to suggestion buttons
+    function attachSuggestionListeners() {
+      document.querySelectorAll('.suggestion-btn').forEach(btn => {
+        // Remove existing event listeners to prevent duplicates
+        btn.replaceWith(btn.cloneNode(true));
+      });
+      
+      // Add new event listeners
+      document.querySelectorAll('.suggestion-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+          const suggestion = this.getAttribute('data-suggestion');
+          const language = this.getAttribute('data-language');
+          handleSuggestionClick(suggestion, language);
+        });
+      });
+    }
+
+    // Handle suggestion button clicks
+    function handleSuggestionClick(suggestion, language) {
+      sendSuggestionMessage(suggestion, language);
+    }
+
+    // New function to handle suggestion messages
+    async function sendSuggestionMessage(suggestion, language = 'en') {
+      const formData = new FormData();
+      formData.append("suggestion", suggestion);
+      
+      if (currentLanguage !== 'auto') {
+        formData.append("preferred_language", currentLanguage);
+      } else {
+        formData.append("preferred_language", language);
+      }
+      
+      // Show user message for the suggestion
+      appendMessage("user", `Clicked: ${suggestion}`);
+      
+      try {
+        const response = await fetch("/chat", {
+          method: "POST",
+          body: formData
+        });
+        
+        if (!response.ok) {
+          throw new Error(`HTTP error! status: ${response.status}`);
+        }
+        
+        const data = await response.json();
+        
+        if (data.success) {
+          appendMessage("bot", data.response, null, data.suggestions, data.language);
+        } else {
+          appendMessage("bot", "⚠️ Error: " + (data.error || "Unknown error"));
+        }
+      } catch(err) {
+        console.error("Error:", err);
+        // Fallback local response for suggestions
+        const localResponse = generateLocalSuggestionResponse(suggestion);
+        appendMessage("bot", localResponse.response, null, localResponse.suggestions, currentLanguage === 'hi' ? 'hi' : 'en');
+      }
+    }
+
+    // Local fallback for suggestion responses
+    function generateLocalSuggestionResponse(suggestion) {
+      const suggestionMap = {
+        // Return/Refund suggestions
+        'Share Order ID': {
+          response: "Please share your order ID starting with 'ORD'. You can find it in your order confirmation email or in your account orders section.",
+          suggestions: ['I have my order ID', 'Where to find order ID?', 'Talk to Agent']
+        },
+        'Return Policy': {
+          response: "Our return policy:\n• 30-day return window for most items\n• Items must be unused and in original packaging\n• Free returns for defective products\n• Refunds processed within 5-7 business days",
+          suggestions: ['Start Return', 'Refund Status', 'Contact Support']
+        },
+        'Talk to Agent': {
+          response: "I'm connecting you with a human agent. Please wait a moment...\n\nIn the meantime, you can call our support at +91-XXXXXXXXXX or email support@example.com for immediate assistance.",
+          suggestions: ['Call Now', 'Wait for Agent', 'Email Support']
+        },
+        
+        // Order Status suggestions
+        'Track Order': {
+          response: "To track your order, I'll need your order number. You can find it in your order confirmation email.",
+          suggestions: ['Share Order Number', 'Delivery Issues', 'Order History']
+        },
+        'Order History': {
+          response: "I can show you your recent orders. Please make sure you're logged into your account, or provide your registered email/mobile number.",
+          suggestions: ['Last 5 Orders', 'Specific Order', 'Account Help']
+        },
+        'Delivery Issues': {
+          response: "I'm sorry to hear about delivery issues. Common solutions:\n• Check your delivery address\n• Contact the delivery partner\n• Reschedule delivery if missed\n• Report non-delivery after expected date",
+          suggestions: ['Address Update', 'Contact Delivery', 'Report Issue']
+        },
+        
+        // Payment Issue suggestions
+        'Payment Failed': {
+          response: "For failed payments:\n• Check your card/bank account balance\n• Ensure CVV and expiry are correct\n• Try a different payment method\n• Wait 10-15 minutes and retry",
+          suggestions: ['Try Again', 'Different Payment Method', 'Contact Support']
+        },
+        'Refund Status': {
+          response: "Refund status check:\n• Processed refunds: 5-7 business days to reflect\n• Credit card refunds: 7-10 business days\n• UPI refunds: 3-5 business days",
+          suggestions: ['Check Refund', 'Contact Support', 'Payment History']
+        },
+        'Payment Methods': {
+          response: "We accept:\n• Credit/Debit Cards (Visa, MasterCard, RuPay)\n• UPI Payments\n• Net Banking\n• Wallet Payments (PayTM, PhonePe)\n• Cash on Delivery (select areas)",
+          suggestions: ['Credit Card', 'UPI', 'Net Banking', 'Cash on Delivery']
+        },
+        
+        // Product Issue suggestions
+        'Product Quality': {
+          response: "I understand you have concerns about product quality. Please share:\n• Product name/ID\n• Photos of the issue\n• When you received it\n• Specific quality concerns",
+          suggestions: ['Share Product Details', 'Upload Photos', 'Request Replacement']
+        },
+        'Wrong Item': {
+          response: "I'm sorry you received the wrong item. To resolve this:\n1. Share order ID and product details\n2. Take photos of received item\n3. Keep original packaging\n4. We'll arrange pickup and correct item delivery",
+          suggestions: ['Start Replacement', 'Upload Photos', 'Contact Support']
+        },
+        'Damage Report': {
+          response: "For damaged products:\n• Take clear photos of damage\n• Keep original packaging\n• Do not use the product\n• We'll arrange pickup and replacement/refund",
+          suggestions: ['Report Damage', 'Upload Photos', 'Request Refund']
+        },
+        
+        // Customer Care suggestions
+        'Call Support': {
+          response: "You can call our customer support at:\n📞 +91-XXXXXXXXXX\n⏰ 9:00 AM - 9:00 PM (7 days a week)\nPlease have your order details ready for faster resolution.",
+          suggestions: ['Call Now', 'Save Number', 'Other Options']
+        },
+        'Email Support': {
+          response: "Email us at: support@example.com\nWe respond within 2-4 hours during business hours.\nPlease include:\n• Order ID\n• Detailed description\n• Photos if applicable",
+          suggestions: ['Compose Email', 'Copy Email', 'Other Options']
+        },
+        'Live Chat': {
+          response: "Live chat is available on our website and mobile app.\n• Instant connection with agents\n• File sharing available\n• Chat history saved\nClick the chat icon in the bottom right corner of our website.",
+          suggestions: ['Open Chat', 'Download App', 'Other Options']
+        },
+        
+        // General Query suggestions
+        'Order Help': {
+          response: "I can help with:\n• Order placement\n• Order modification\n• Cancellation requests\n• Bulk orders\n• Corporate orders",
+          suggestions: ['Place Order', 'Modify Order', 'Cancel Order', 'Bulk Orders']
+        },
+        'Account Issues': {
+          response: "Account-related help:\n• Login problems\n• Password reset\n• Profile updates\n• Address management\n• Subscription issues",
+          suggestions: ['Login Help', 'Password Reset', 'Update Profile', 'Manage Addresses']
+        },
+        'Product Questions': {
+          response: "I can help with product:\n• Specifications\n• Availability\n• Compatibility\n• Usage guidelines\n• Comparisons",
+          suggestions: ['Specifications', 'Availability', 'Compatibility', 'Usage Guide']
+        },
+        'Other Questions': {
+          response: "I'm here for any other questions about:\n• Store locations\n• Business hours\n• Partnership inquiries\n• Feedback\n• Career opportunities",
+          suggestions: ['Store Locations', 'Business Hours', 'Partnership', 'Feedback']
+        },
+        
+        // Product Recommendations suggestions
+        'Electronics': {
+          response: "Great choice! For electronics, I recommend:\n• Latest smartphones with 1-year warranty\n• Laptops with extended support\n• Home appliances with installation\n• Audio devices with trial period",
+          suggestions: ['Smartphones', 'Laptops', 'Home Appliances', 'Audio Devices']
+        },
+        'Clothing': {
+          response: "Fashion recommendations:\n• Seasonal collections\n• Size guides available\n• Try-before-you-buy options\n• Style consultations",
+          suggestions: ["Men's Clothing", "Women's Clothing", "Kids' Clothing", "Accessories"]
+        },
+        'Home & Kitchen': {
+          response: "Home & kitchen essentials:\n• Kitchen appliances with demo\n• Home decor with visualizer\n• Furniture with assembly\n• Cleaning equipment with tutorials",
+          suggestions: ['Kitchen Appliances', 'Home Decor', 'Furniture', 'Cleaning Equipment']
+        },
+        'Beauty Products': {
+          response: "Beauty and personal care:\n• Skincare with expert advice\n• Makeup with shade matching\n• Haircare with consultation\n• Fragrances with samples",
+          suggestions: ['Skincare', 'Makeup', 'Haircare', 'Fragrances']
+        },
+        
+        // Hindi suggestions
+        'ऑर्डर आईडी साझा करें': {
+          response: "कृपया 'ORD' से शुरू होने वाली अपनी ऑर्डर आईडी साझा करें। आप इसे अपने ऑर्डर कन्फर्मेशन ईमेल या अपने अकाउंट के ऑर्डर सेक्शन में पा सकते हैं।",
+          suggestions: ['मेरे पास ऑर्डर आईडी है', 'ऑर्डर आईडी कहां मिलेगी?', 'एजेंट से बात करें']
+        },
+        'रिटर्न पॉलिसी': {
+          response: "हमारी रिटर्न पॉलिसी:\n• ज्यादातर आइटम्स के लिए 30-दिन की रिटर्न विंडो\n• आइटम अनइस्तेमाल और ओरिजिनल पैकेजिंग में होने चाहिए\n• दोषपूर्ण उत्पादों के लिए मुफ्त रिटर्न\n• रिफंड 5-7 व्यावसायिक दिनों में प्रोसेस किया जाता है",
+          suggestions: ['रिटर्न शुरू करें', 'रिफंड स्थिति', 'सपोर्ट से संपर्क करें']
+        },
+        'एजेंट से बात करें': {
+          response: "मैं आपको एक मानव एजेंट से कनेक्ट कर रहा हूं। कृपया एक पल प्रतीक्षा करें...\n\nइस बीच, आप तत्काल सहायता के लिए हमारे सपोर्ट को +91-XXXXXXXXXX पर कॉल कर सकते हैं या support@example.com पर ईमेल कर सकते हैं।",
+          suggestions: ['अभी कॉल करें', 'एजेंट का इंतजार करें', 'ईमेल सपोर्ट']
+        },
+        'ऑर्डर सहायता': {
+          response: "मैं इनमें मदद कर सकता हूं:\n• ऑर्डर प्लेसमेंट\n• ऑर्डर मोडिफिकेशन\n• कैंसिलेशन रिक्वेस्ट\n• बल्क ऑर्डर\n• कॉर्पोरेट ऑर्डर",
+          suggestions: ['ऑर्डर प्लेस करें', 'ऑर्डर मोडिफाई करें', 'ऑर्डर कैंसिल करें', 'बल्क ऑर्डर']
+        },
+        'अकाउंट समस्याएं': {
+          response: "अकाउंट संबंधी मदद:\n• लॉगिन समस्याएं\n• पासवर्ड रीसेट\n• प्रोफाइल अपडेट\n• एड्रेस मैनेजमेंट\n• सब्सक्रिप्शन समस्याएं",
+          suggestions: ['लॉगिन मदद', 'पासवर्ड रीसेट', 'प्रोफाइल अपडेट', 'एड्रेस मैनेज करें']
+        },
+        'उत्पाद प्रश्न': {
+          response: "मैं उत्पादों के बारे में मदद कर सकता हूं:\n• स्पेसिफिकेशन\n• उपलब्धता\n• कम्पैटिबिलिटी\n• उपयोग गाइडलाइन्स\n• तुलना",
+          suggestions: ['स्पेसिफिकेशन', 'उपलब्धता', 'कम्पैटिबिलिटी', 'उपयोग गाइड']
+        },
+        'अन्य प्रश्न': {
+          response: "मैं अन्य प्रश्नों के लिए यहां हूं:\n• स्टोर लोकेशन\n• बिजनेस आवर\n• पार्टनरशिप इंक्वायरी\n• फीडबैक\n• करियर अवसर",
+          suggestions: ['स्टोर लोकेशन', 'बिजनेस आवर', 'पार्टनरशिप', 'फीडबैक']
+        }
+      };
+
+      const defaultResponse = {
+        response: "I can help with this. Please provide more details about your request.",
+        suggestions: ['More Help', 'Contact Support', 'Main Menu']
+      };
+
+      return suggestionMap[suggestion] || defaultResponse;
+    }
+
+    // Language toggle functionality
+    document.querySelectorAll('.lang-btn').forEach(btn => {
+      btn.addEventListener('click', function() {
+        // Remove active class from all buttons
+        document.querySelectorAll('.lang-btn').forEach(b => b.classList.remove('active'));
+        // Add active class to clicked button
+        this.classList.add('active');
+        currentLanguage = this.getAttribute('data-lang');
+        
+        // Update UI based on selected language
+        updateUILanguage();
+      });
+    });
+
+    function updateUILanguage() {
+      const headerText = document.querySelector('.header-text p');
+      const input = document.getElementById('message');
+      const quickActions = document.querySelectorAll('.action-btn span');
+      
+      if (currentLanguage === 'hi') {
+        headerText.textContent = 'आज मैं आपकी कैसे मदद कर सकता हूँ?';
+        input.placeholder = 'अपना संदेश टाइप करें...';
+        
+        // Update quick action buttons in Hindi
+        quickActions[0].textContent = 'ऑर्डर ट्रैक करें';
+        quickActions[1].textContent = 'रिटर्न';
+        quickActions[2].textContent = 'डील';
+        quickActions[3].textContent = 'सपोर्ट';
+      } else {
+        headerText.textContent = 'How can I help you today?';
+        input.placeholder = 'Type your message...';
+        
+        // Update quick action buttons in English
+        quickActions[0].textContent = 'Track Order';
+        quickActions[1].textContent = 'Returns';
+        quickActions[2].textContent = 'Deals';
+        quickActions[3].textContent = 'Support';
+      }
+    }
+
+    // Function to send message to server
+    async function sendMessage(message = null) {
+      const formData = new FormData();
+      
+      if (message) {
+        formData.append("message", message);
+      } else {
+        formData.append("message", messageInput.value);
+      }
+      
+      // Add language preference if not auto
+      if (currentLanguage !== 'auto') {
+        formData.append("preferred_language", currentLanguage);
+      }
+      
+      const imageFile = document.getElementById("image").files[0];
+      if (imageFile) {
+        formData.append("image", imageFile);
+      }
+      
+      if (message || messageInput.value || imageFile) {
+        if (message) {
+          appendMessage("user", message);
+        } else {
+          appendMessage("user", messageInput.value || "📷 Image sent");
+        }
+
+        try {
+          const response = await fetch("/chat", {
+            method: "POST",
+            body: formData
+          });
+          
+          if (!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`);
+          }
+          
+          const data = await response.json();
+          
+          if (data.success) {
+            appendMessage("bot", data.response, data.image_url, data.suggestions, data.language);
+          } else {
+            appendMessage("bot", "⚠️ Error: " + (data.error || "Unknown error"));
+          }
+        } catch(err) {
+          console.error("Error:", err);
+          // If backend is not available, use local responses
+          const localResponse = generateLocalResponse(message || messageInput.value);
+          appendMessage("bot", localResponse.response, null, localResponse.suggestions, currentLanguage === 'hi' ? 'hi' : 'en');
+        }
+      }
+      
+      chatForm.reset();
+    }
+
+    // Local response generator for when backend is not available
+    function generateLocalResponse(userMessage) {
+      const message = userMessage.toLowerCase();
+      let response = "";
+      let suggestions = [];
+
+      if (message.includes('hello') || message.includes('hi') || message.includes('नमस्ते') || message.includes('हैलो')) {
+        response = currentLanguage === 'hi' 
+          ? "नमस्ते! मैं आपकी कैसे मदद कर सकता हूँ?" 
+          : "Hello! How can I help you today?";
+        suggestions = currentLanguage === 'hi' 
+          ? ["उत्पाद सुझाव", "मेरा ऑर्डर ट्रैक करें", "रिटर्न पॉलिसी", "सपोर्ट से संपर्क करें"]
+          : ["Product recommendations", "Track my order", "Return policy", "Contact support"];
+      }
+      else if (message.includes('order') || message.includes('track') || message.includes('ऑर्डर') || message.includes('ट्रैक')) {
+        response = currentLanguage === 'hi'
+          ? "मैं आपके ऑर्डर को ट्रैक करने में मदद कर सकता हूँ। कृपया अपना ऑर्डर नंबर साझा करें।"
+          : "I can help you track your order. Please share your order number.";
+        suggestions = currentLanguage === 'hi'
+          ? ["ऑर्डर ट्रैक करें", "ऑर्डर हिस्ट्री", "डिलीवरी समस्याएं"]
+          : ["Track Order", "Order History", "Delivery Issues"];
+      }
+      else if (message.includes('return') || message.includes('refund') || message.includes('वापसी') || message.includes('रिफंड')) {
+        response = currentLanguage === 'hi'
+          ? "मैं रिटर्न और रिफंड में मदद कर सकता हूँ। कृपया अपना ऑर्डर आईडी साझा करें।"
+          : "I can help with returns and refunds. Please share your order ID.";
+        suggestions = currentLanguage === 'hi'
+          ? ["ऑर्डर आईडी साझा करें", "रिटर्न पॉलिसी", "एजेंट से बात करें"]
+          : ["Share Order ID", "Return Policy", "Talk to Agent"];
+      }
+      else if (message.includes('product') || message.includes('recommend') || message.includes('उत्पाद') || message.includes('सुझाव')) {
+        response = currentLanguage === 'hi'
+          ? "मुझे उत्पाद सिफारिशें प्रदान करने में खुशी होगी! आप किस प्रकार के उत्पादों में रुचि रखते हैं?"
+          : "I'd be happy to provide product recommendations! What type of products are you interested in?";
+        suggestions = currentLanguage === 'hi'
+          ? ["इलेक्ट्रॉनिक्स", "कपड़े", "घर और रसोई", "ब्यूटी प्रोडक्ट्स"]
+          : ["Electronics", "Clothing", "Home & Kitchen", "Beauty Products"];
+      }
+      else if (message.includes('support') || message.includes('help') || message.includes('सपोर्ट') || message.includes('सहायता')) {
+        response = currentLanguage === 'hi'
+          ? "आप कस्टमर सपोर्ट को +91-XXXXXXXXXX या support@example.com पर संपर्क कर सकते हैं।"
+          : "You can contact customer support at +91-XXXXXXXXXX or support@example.com.";
+        suggestions = currentLanguage === 'hi'
+          ? ["सपोर्ट को कॉल करें", "ईमेल सपोर्ट", "लाइव चैट"]
+          : ["Call Support", "Email Support", "Live Chat"];
+      }
+      else {
+        response = currentLanguage === 'hi'
+          ? "मैं मदद के लिए यहाँ हूँ। क्या आप कृपया अपनी समस्या को और विस्तार से समझा सकते हैं?"
+          : "I'm here to help. Could you please explain your issue in more detail?";
+        suggestions = currentLanguage === 'hi'
+          ? ["ऑर्डर सहायता", "अकाउंट समस्याएं", "उत्पाद प्रश्न", "अन्य प्रश्न"]
+          : ["Order Help", "Account Issues", "Product Questions", "Other Questions"];
+      }
+
+      return {
+        response: response,
+        suggestions: suggestions,
+        language: currentLanguage === 'hi' ? 'hi' : 'en'
+      };
+    }
+
+    // Form submission handler
+    chatForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      await sendMessage();
+    });
+
+    // Add event listeners to quick action buttons
+    document.querySelectorAll('.action-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const action = btn.getAttribute('data-action');
+        sendQuickAction(action);
+      });
+    });
+
+    // Function to handle quick actions
+    async function sendQuickAction(action) {
+      const formData = new FormData();
+      formData.append("action", action);
+      
+      // Show user message based on action and current language
+      let userMessage = "";
+      if (currentLanguage === 'hi') {
+        switch(action) {
+          case "track_order":
+            userMessage = "मुझे अपना ऑर्डर ट्रैक करना है";
+            break;
+          case "returns":
+            userMessage = "आपकी रिटर्न पॉलिसी क्या है?";
+            break;
+          case "deals":
+            userMessage = "मुझे वर्तमान डील और प्रमोशन दिखाएं";
+            break;
+          case "support":
+            userMessage = "मुझे कस्टमर सपोर्ट से बात करनी है";
+            break;
+        }
+      } else {
+        switch(action) {
+          case "track_order":
+            userMessage = "I need to track my order";
+            break;
+          case "returns":
+            userMessage = "What is your return policy?";
+            break;
+          case "deals":
+            userMessage = "Show me current deals and promotions";
+            break;
+          case "support":
+            userMessage = "I need to speak with customer support";
+            break;
+        }
+      }
+      
+      appendMessage("user", userMessage);
+      
+      try {
+        const response = await fetch("/chat", {
+          method: "POST",
+          body: formData
+        });
+        
+        if (!response.ok) {
+          throw new Error(`HTTP error! status: ${response.status}`);
+        }
+        
+        const data = await response.json();
+        
+        if (data.success) {
+          appendMessage("bot", data.response, data.image_url, data.suggestions, data.language);
+        } else {
+          appendMessage("bot", "⚠️ Error: " + (data.error || "Unknown error"));
+        }
+      } catch(err) {
+        console.error("Error:", err);
+        // Use local response if backend is not available
+        const localResponse = generateLocalResponse(userMessage);
+        appendMessage("bot", localResponse.response, null, localResponse.suggestions, currentLanguage === 'hi' ? 'hi' : 'en');
+      }
+    }
+
+    // Focus on input when page loads
+    messageInput.focus();
+    
+    // Send initial greeting after a short delay
+    setTimeout(() => {
+      sendMessage("Hello");
+    }, 500);
+  </script>
+</body>
+</html>
